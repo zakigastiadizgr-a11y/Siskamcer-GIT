@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+  <title>Real-Time Anomaly Detection</title> 
+
+  <!-- Import library Chart.js dari CDN untuk menampilkan grafik -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <h1>Real-Time Anomaly Detection</h1>
+
+  <!-- Bagian input: pengguna bisa masukkan angka yang akan diuji.Ada input number dan tombol untuk melakukan deteksi.-->
+  <div>
+    <input type="number" id="inputValue" placeholder="Masukkan angka...">
+    <button id="detectBtn">Deteksi</button>
+  </div>
+
+  <!-- Area teks untuk menampilkan hasil deteksi (normal atau anomali) -->
+  <p id="result">Masukkan angka untuk memulai deteksi.</p>
+
+  <!-- Elemen <canvas> tempat grafik Chart.js akan digambar secara real-time.-->
+  <canvas id="chart"></canvas> 
+
+  <script>
+    // Array untuk menyimpan semua nilai input
+    let data = [];
+
+    // Ambil elemen canvas untuk inisialisasi chart
+    const ctx = document.getElementById('chart');
+
+    // Inisialisasi Chart.js dengan tipe "line" (grafik garis)
+    const chart = new Chart(ctx, {
+      type: 'line', // Jenis grafik
+      data: {
+        labels: [], // Label sumbu X (urutan data)
+        datasets: [{
+          label: 'Data Masukan', // Nama dataset di legend
+          data: [], // Nilai-nilai yang akan digambar
+          borderColor: 'blue', // Warna garis
+          borderWidth: 2, // Ketebalan garis
+          tension: 0.3 // Kelengkungan garis (0 = lurus)
+        }]
+      },
+      options: {
+        responsive: true, // Agar chart menyesuaikan ukuran layar
+        scales: {
+          x: { title: { display: true, text: 'Urutan Data' } }, // Label sumbu X
+          y: { title: { display: true, text: 'Nilai' } } // Label sumbu Y
+        }
+      }
+    });
+
+    // Fungsi untuk mendeteksi apakah nilai baru termasuk anomali
+    function detectAnomaly(value) {
+      // Jika data masih kurang dari 5, belum bisa deteksi (return false)
+      if (data.length < 5) return false;
+
+      // Hitung rata-rata (mean)
+      const mean = data.reduce((a, b) => a + b, 0) / data.length;
+
+      // Hitung standar deviasi (std)
+      const std = Math.sqrt(
+        data.map(x => (x - mean) ** 2).reduce((a, b) => a + b, 0) / data.length
+      );
+
+      // Hitung nilai Z-score (jarak dari rata-rata dalam satuan standar deviasi)
+      const z = Math.abs((value - mean) / std);
+
+      // Jika z-score lebih besar dari 2 → dianggap anomali
+      return z > 2;
+    }
+
+    // Event listener saat tombol "Deteksi" diklik
+    document.getElementById('detectBtn').addEventListener('click', () => {
+      const input = document.getElementById('inputValue'); // Ambil input field
+      const resultText = document.getElementById('result'); // Ambil area hasil
+      const val = parseFloat(input.value); // Ubah input jadi angka desimal
+
+      // Validasi input (harus angka)
+      if (isNaN(val)) {
+        resultText.innerText = "Masukkan angka yang valid!";
+        return;
+      }
+
+      // Tambahkan nilai ke array data
+      data.push(val);
+
+      // Update chart (tambah label dan data baru)
+      chart.data.labels.push(data.length);
+      chart.data.datasets[0].data.push(val);
+      chart.update(); // Refresh chart agar nilai baru muncul
+
+      // Jalankan deteksi anomali
+      const isAnomaly = detectAnomaly(val);
+
+      // Tampilkan hasil deteksi ke pengguna
+      if (isAnomaly) {
+        resultText.innerText = `⚠️ Anomali terdeteksi pada nilai ${val}`;
+      } else {
+        resultText.innerText = `✅ Nilai ${val} normal.`;
+      }
+
+      // Reset input setelah diklik
+      input.value = '';
+      input.focus(); // Fokus kembali ke input biar cepat masukin nilai baru
+    });
+  </script>
+</body>
+</html>
